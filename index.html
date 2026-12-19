@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#fbe9cf">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Pancake Flip 🥞 พลิกแพนเค้ก</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥞</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" hidden>
+    <div class="hud-left">
+      <div id="score">0</div>
+      <div id="combo"></div>
+    </div>
+    <div id="lives"></div>
+    <div class="hud-right">
+      <button id="btn-recal" class="icon-btn" title="Calibrate ใหม่" aria-label="Calibrate ใหม่">🎯</button>
+      <button id="btn-debug" class="icon-btn" title="Debug / จูนค่า" aria-label="Debug">🛠️</button>
+    </div>
+  </div>
+
+  <div id="hint" hidden></div>
+  <div id="toast" hidden></div>
+
+  <section id="screen-start" class="screen">
+    <div class="card">
+      <div class="logo">🍳🥞</div>
+      <h1>พลิกแพนเค้ก</h1>
+      <p class="sub">Pancake Flip — ใช้มือถือเป็นกระทะ!</p>
+      <div class="warn">⚠️ <b>จับโทรศัพท์ให้แน่น อย่าปล่อยมือ!</b><br>เล่นห่างจากคนและของแตกง่ายนะ</div>
+      <ol class="howto">
+        <li>ถือมือถือ<b>หงายจอขึ้น</b> เหมือนถือกระทะ</li>
+        <li><b>เอียงหน้ากระทะลง</b>นิดนึง แล้ว<b>กวักขึ้นเร็ว ๆ</b> — แรงมาก = ลอยสูง หมุนหลายตลบ</li>
+        <li>ดู<b>เงา</b>แพนเค้ก แล้วเอียงเครื่องเลื่อนกระทะไปรับ (เงาใหญ่+เข้ม = ใกล้ตกแล้ว!)</li>
+        <li>กลับด้านพอดี = <b class="perfect">Perfect</b> · ตะแคง = <b class="ok">Ok</b> · ไม่กลับ/ตกพื้น = <b class="miss">Miss</b></li>
+        <li>Perfect ติดกันได้คะแนนคูณ · พลาด 3 ครั้งจบเกม</li>
+      </ol>
+      <div id="perm-msg" class="perm" hidden></div>
+      <button id="btn-start" class="big-btn">เริ่มเกม 🍳</button>
+      <div id="best" class="best"></div>
+      <p class="desk-note">บนคอม: กด <kbd>Space</kbd> ค้างแล้วปล่อยเพื่อพลิก · เมาส์/ลูกศรเลื่อนกระทะ</p>
+    </div>
+  </section>
+
+  <section id="screen-calib" class="screen" hidden>
+    <div class="card">
+      <div class="logo">📱</div>
+      <h2>ตั้งค่าตำแหน่งถือ</h2>
+      <p>ถือมือถือหงายจอขึ้นในท่าที่จะเล่น<br>แล้ว<b>ถือนิ่ง ๆ</b> สักครู่</p>
+      <div class="bar"><div id="calib-fill"></div></div>
+      <p id="calib-text" class="small">กำลังวัด…</p>
+    </div>
+  </section>
+
+  <section id="screen-over" class="screen" hidden>
+    <div class="card">
+      <div class="logo">🥞💤</div>
+      <h2>จบเกม!</h2>
+      <div id="over-score" class="over-score">0</div>
+      <div id="over-best" class="best"></div>
+      <p id="over-stats" class="small"></p>
+      <button id="btn-again" class="big-btn">เล่นอีกครั้ง 🔁</button>
+    </div>
+  </section>
+
+  <div id="rotate-warn">
+    <div>📱↩️</div>
+    <p>กรุณาถือมือถือแนวตั้ง<br>และปิด "หมุนจออัตโนมัติ" ก่อนเล่นนะ</p>
+  </div>
+
+  <div id="debug" hidden>
+    <div class="dbg-head">
+      <b>🛠️ Debug / Tuning</b>
+      <span>
+        <button id="dbg-reset">รีเซ็ตค่า</button>
+        <button id="dbg-close">ปิด ✕</button>
+      </span>
+    </div>
+    <pre id="dbg-values"></pre>
+    <canvas id="dbg-graph"></canvas>
+    <div id="dbg-sliders"></div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
