@@ -1,6 +1,7 @@
-// Debug overlay: ค่าสดจากเซ็นเซอร์ + กราฟ rotationRate + slider ปรับค่า
+// Debug overlay: live sensor values + rotationRate graph + tuning sliders
 
 import { CONFIG, TUNABLES, saveConfig, resetConfig } from './config.js';
+import { getLang, onLangChange } from './i18n.js';
 
 export class DebugPanel {
   constructor(root, sensors, game) {
@@ -19,6 +20,7 @@ export class DebugPanel {
       this._buildSliders();
     });
     root.querySelector('#dbg-close').addEventListener('click', () => this.toggle(false));
+    onLangChange(() => this._buildSliders());
   }
 
   toggle(force) {
@@ -32,7 +34,7 @@ export class DebugPanel {
       if (t.group) {
         const h = document.createElement('div');
         h.className = 'dbg-group';
-        h.textContent = t.group;
+        h.textContent = getLang() === 'th' && t.th ? t.th : t.group;
         this.sliders.appendChild(h);
         continue;
       }
@@ -40,7 +42,7 @@ export class DebugPanel {
       row.className = 'dbg-row';
       const name = document.createElement('span');
       name.className = 'dbg-name';
-      name.textContent = t.label;
+      name.textContent = getLang() === 'th' && t.th ? t.th : t.label;
       const val = document.createElement('span');
       val.className = 'dbg-val';
       let input;
@@ -115,7 +117,7 @@ export class DebugPanel {
     ctx.fillRect(0, 0, w, h);
     const range = Math.max(300, CONFIG.strongFlick * 1.2);
     const yOf = (v) => h / 2 - (v / range) * (h / 2);
-    // เส้น 0 และ threshold
+    // zero line and thresholds
     ctx.lineWidth = 1;
     ctx.strokeStyle = 'rgba(255,255,255,0.25)';
     ctx.beginPath(); ctx.moveTo(0, yOf(0)); ctx.lineTo(w, yOf(0)); ctx.stroke();

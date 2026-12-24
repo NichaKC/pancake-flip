@@ -1,18 +1,18 @@
-// ฟิสิกส์ล้วน ๆ (ไม่แตะ DOM): การปล่อยแพนเค้ก, การเคลื่อนที่, การเลื่อนกระทะ, การตัดสิน
+// Pure physics (no DOM): launch, flight, pan movement, judging
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 
-// แปลงแรงกวัก (peak °/s) + มุมเอียงตอนกวัก → พารามิเตอร์การลอย
+// Turn flick strength (peak °/s) + tilt at flick time → flight parameters
 export function launchParams(peak, tiltDeg, cfg, rand = Math.random) {
   const span = Math.max(1, cfg.strongFlick - cfg.flickThreshold);
   const n = clamp((peak - cfg.flickThreshold) / span, 0, 1);
   const k = Math.pow(n, cfg.heightCurve);
   const h = lerp(cfg.minHeight, cfg.maxHeight, k);
   const vz = Math.sqrt(2 * cfg.gravity * h);
-  const T = (2 * vz) / cfg.gravity; // เวลาลอยทั้งหมด
+  const T = (2 * vz) / cfg.gravity; // total airtime
 
-  // จำนวนรอบที่หมุน: n.5 รอบ = กลับด้านพอดี
+  // number of spins: n.5 turns = clean flip
   let rotations = cfg.spinBase + k * cfg.spinRange;
   const target = Math.floor(rotations) + 0.5;
   rotations += (target - rotations) * cfg.spinAssist;
@@ -30,7 +30,7 @@ export function launchParams(peak, tiltDeg, cfg, rand = Math.random) {
   };
 }
 
-// สร้างแพนเค้กที่กำลังลอยจากตำแหน่งกระทะ
+// Create an airborne pancake from the pan position
 export function makeFlying(pan, L) {
   return {
     state: 'flying',
@@ -42,7 +42,7 @@ export function makeFlying(pan, L) {
   };
 }
 
-// คืน true เมื่อแตะ z = 0 (ตกถึงระดับกระทะ)
+// Returns true when z reaches 0 (back at pan level)
 export function stepPancake(p, dt, g) {
   p.t = Math.min(p.T, p.t + dt);
   const t = p.t;
@@ -53,7 +53,7 @@ export function stepPancake(p, dt, g) {
   return p.t >= p.T;
 }
 
-// กระทะเคลื่อนแบบลูกแก้วกลิ้ง: เอียง = ความเร่ง
+// Pan moves like a rolling marble: tilt = acceleration
 export function stepPan(pan, tilt, dt, cfg, recenter) {
   let ax = tilt.x * cfg.panAccel;
   let ay = tilt.y * cfg.panAccel;
@@ -84,11 +84,11 @@ export function normAngle(a) {
   return ((a % 360) + 360) % 360;
 }
 
-// ตัดสินตอนตก
+// Judge the landing
 export function judgeLanding(p, pan, cfg) {
   const dist = Math.hypot(p.x - pan.x, p.y - pan.y);
   const ang = normAngle(p.angle);
-  const off = Math.abs(ang - 180); // 0 = กลับด้านพอดี
+  const off = Math.abs(ang - 180); // 0 = clean flip
   if (dist > cfg.catchRadius) return { result: 'miss', reason: 'floor', dist, off };
   if (off <= cfg.perfectTol) return { result: 'perfect', dist, off };
   if (off <= cfg.okTol) return { result: 'ok', dist, off };

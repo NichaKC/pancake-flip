@@ -1,9 +1,10 @@
-// วาดทุกอย่างด้วย Canvas 2D: พื้นครัว, กระทะ, เงาแพนเค้ก, แพนเค้กบนกระทะ, เอฟเฟกต์
+// Draws everything with Canvas 2D: kitchen floor, pan, pancake shadow, pancake on the pan, effects
 
 import { clamp } from './physics.js';
+import { t as tr } from './i18n.js';
 
-const PANCAKE_R = 0.42; // รัศมีแพนเค้ก (หน่วยรัศมีกระทะ)
-const TILE = 0.5;       // ขนาดกระเบื้องพื้น
+const PANCAKE_R = 0.42; // pancake radius (in pan radii)
+const TILE = 0.5;       // floor tile size
 
 export class Renderer {
   constructor(canvas) {
@@ -47,7 +48,7 @@ export class Renderer {
       this._shadow(p, pan, cfg);
     } else if (p.state === 'onPan') {
       const s = easeOutBack(p.appear);
-      // แพนเค้กไหลตามแรงเฉื่อยนิดหน่อย
+      // pancake slides a little with inertia
       const [x, y] = this.rel(-pan.vx * 0.04, -pan.vy * 0.04);
       this._pancake(x, y, PANCAKE_R * this.S * s, { face: 'raw', mood: 'sleepy' });
     } else if (p.state === 'landed') {
@@ -68,7 +69,7 @@ export class Renderer {
     if (extra.charge > 0) this._chargeRing(extra.charge);
   }
 
-  // ---------- พื้นครัว (เลื่อนสวนทางกระทะ) ----------
+  // ---------- Kitchen floor (scrolls opposite the pan) ----------
   _floor(pan) {
     const { ctx, S, w, h } = this;
     const x0 = pan.x - this.cx / S;
@@ -86,7 +87,7 @@ export class Renderer {
         }
       }
     }
-    // เส้นยาแนว
+    // grout lines
     ctx.strokeStyle = 'rgba(200,150,110,0.25)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -122,10 +123,10 @@ export class Renderer {
     ctx.restore();
   }
 
-  // ---------- กระทะ ----------
+  // ---------- Pan ----------
   _pan(game, cfg) {
     const { ctx, S, cx, cy, h } = this;
-    // ด้าม (ผู้เล่นถือด้านล่าง)
+    // handle (player holds the bottom)
     const hw = S * 0.17;
     ctx.fillStyle = 'rgba(80,40,10,0.18)';
     roundRect(ctx, cx - hw + S * 0.05, cy + S * 0.9, hw * 2, h, hw * 0.6);
@@ -141,12 +142,12 @@ export class Renderer {
     roundRect(ctx, cx - hw * 0.8, cy + S * 0.9, hw * 1.6, S * 0.22, 6);
     ctx.fill();
 
-    // เงากระทะบนพื้น
+    // pan shadow on the floor
     ctx.fillStyle = 'rgba(90,50,20,0.22)';
     ctx.beginPath();
     ctx.arc(cx + S * 0.05, cy + S * 0.07, S * 1.09, 0, Math.PI * 2);
     ctx.fill();
-    // ขอบกระทะ
+    // pan rim
     ctx.fillStyle = '#2c2c34';
     ctx.beginPath();
     ctx.arc(cx, cy, S * 1.08, 0, Math.PI * 2);
@@ -155,7 +156,7 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(cx, cy, S * 1.03, 0, Math.PI * 2);
     ctx.fill();
-    // หน้ากระทะ
+    // pan surface
     const rg = ctx.createRadialGradient(cx - S * 0.25, cy - S * 0.3, S * 0.1, cx, cy, S);
     rg.addColorStop(0, '#4a4a56');
     rg.addColorStop(1, '#25252c');
@@ -177,7 +178,7 @@ export class Renderer {
     ctx.arc(cx, cy, S * 0.88, Math.PI * 1.1, Math.PI * 1.4);
     ctx.stroke();
 
-    // วงรับ
+    // catch ring
     const p = game.pancake;
     let inside = false;
     if (p.state === 'flying') inside = Math.hypot(p.x - game.pan.x, p.y - game.pan.y) <= cfg.catchRadius;
@@ -192,13 +193,13 @@ export class Renderer {
     ctx.setLineDash([]);
   }
 
-  // ---------- เงาของแพนเค้กที่ลอยอยู่ ----------
+  // ---------- Shadow of the airborne pancake ----------
   _shadow(p, pan, cfg) {
     const { ctx, S } = this;
     const hn = clamp(p.z / Math.max(cfg.maxHeight, 0.01), 0, 1);
-    const scale = 1 - 0.6 * hn;           // ยิ่งสูงยิ่งเล็ก
-    const alpha = 0.6 - 0.45 * hn;        // ยิ่งสูงยิ่งจาง
-    const squish = Math.max(0.12, Math.abs(Math.cos((p.angle * Math.PI) / 180))); // พลิกอยู่ → เงาแบน
+    const scale = 1 - 0.6 * hn;           // higher = smaller
+    const alpha = 0.6 - 0.45 * hn;        // higher = fainter
+    const squish = Math.max(0.12, Math.abs(Math.cos((p.angle * Math.PI) / 180))); // edge-on → flat shadow
     const [x, y] = this.rel(p.x - pan.x, p.y - pan.y);
     const r = PANCAKE_R * S * scale;
     ctx.save();
@@ -236,7 +237,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  // ---------- แพนเค้ก ----------
+  // ---------- Pancake ----------
   _pancake(x, y, r, { face: side = 'raw', mood = 'happy', butter = false, squish = 1, tilt = 0 } = {}) {
     const { ctx } = this;
     if (r <= 0) return;
@@ -244,7 +245,7 @@ export class Renderer {
     ctx.translate(x, y);
     ctx.rotate(tilt);
     ctx.scale(1, squish);
-    // เงาใต้แพนเค้ก
+    // shadow under the pancake
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.beginPath();
     ctx.arc(r * 0.04, r * 0.1, r * 1.02, 0, Math.PI * 2);
@@ -271,7 +272,7 @@ export class Renderer {
       ctx.lineWidth = r * 0.04;
       ctx.stroke();
       if (side === 'half') {
-        // ครึ่งหนึ่งยังดิบ (ตะแคง/พับ)
+        // half still raw (on its side / folded)
         ctx.fillStyle = '#f7e3aa';
         ctx.beginPath(); ctx.arc(0, 0, r, Math.PI * 0.05, Math.PI * 0.95); ctx.closePath(); ctx.fill();
       }
@@ -328,8 +329,9 @@ export class Renderer {
       ctx.lineWidth = size * 0.18;
       ctx.strokeStyle = '#fff';
       ctx.fillStyle = pp.kind === 'perfect' ? '#ff7a2f' : pp.kind === 'ok' ? '#3aa86b' : '#e0475c';
-      ctx.strokeText(pp.text, 0, 0);
-      ctx.fillText(pp.text, 0, 0);
+      const text = tr(pp.textKey);
+      ctx.strokeText(text, 0, 0);
+      ctx.fillText(text, 0, 0);
       if (pp.points > 0) {
         const s2 = Math.round(size * 0.5);
         ctx.font = `700 ${s2}px Mali, "Segoe UI", sans-serif`;
@@ -402,7 +404,7 @@ function star(ctx, x, y, r) {
   ctx.closePath();
 }
 
-// หน้าตาน่ารักบนแพนเค้ก
+// Cute face on the pancake
 function face(ctx, x, y, s, mood) {
   ctx.save();
   ctx.translate(x, y);
@@ -426,13 +428,13 @@ function face(ctx, x, y, s, mood) {
   } else {
     for (const sx of [-ex, ex]) { ctx.beginPath(); ctx.arc(sx, ey, s * 0.07, 0, Math.PI * 2); ctx.fill(); }
   }
-  // ปาก
+  // mouth
   ctx.beginPath();
   if (mood === 'sad' || mood === 'dizzy') ctx.arc(0, s * 0.28, s * 0.14, 1.15 * Math.PI, 1.85 * Math.PI);
   else if (mood === 'meh') { ctx.moveTo(-s * 0.1, s * 0.15); ctx.lineTo(s * 0.1, s * 0.15); }
   else ctx.arc(0, s * 0.05, s * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
   ctx.stroke();
-  // แก้มแดง
+  // rosy cheeks
   ctx.fillStyle = 'rgba(255,120,140,0.35)';
   for (const sx of [-s * 0.6, s * 0.6]) { ctx.beginPath(); ctx.ellipse(sx, s * 0.08, s * 0.13, s * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();

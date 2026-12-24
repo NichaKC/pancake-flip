@@ -209,3 +209,21 @@ kbd { background: #fff; border: 1px solid #d8b48c; border-radius: 4px; padding: 
 .dbg-row { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; margin: 4px 0; }
 .dbg-row input, .dbg-row select { grid-column: 1 / -1; width: 100%; }
 .dbg-val { color: #8fe3ff; }
+
+/* ---------- Language switch ---------- */
+.lang-btn {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 10px;
+  z-index: 30;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: rgba(255, 247, 234, 0.92);
+  font: 700 14px Mali, "Segoe UI", Tahoma, sans-serif;
+  color: inherit;
+  box-shadow: 0 2px 6px rgba(107, 61, 26, 0.2);
+  cursor: pointer;
+}
+.lang-btn[hidden] { display: none; }
+.icon-btn.lang-icon { font: 800 13px Mali, "Segoe UI", Tahoma, sans-serif; color: inherit; }

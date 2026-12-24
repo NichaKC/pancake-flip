@@ -1,4 +1,4 @@
-// จุดเริ่มต้น: เชื่อม sensors + game + render + UI
+// Entry point: wires sensors + game + render + UI together
 
 import { CONFIG, loadBest, saveBest } from './config.js';
 import { Sensors } from './sensors.js';
@@ -6,6 +6,7 @@ import { Game } from './game.js';
 import { Renderer } from './render.js';
 import { DebugPanel } from './debug.js';
 import { Sfx, buzz } from './audio.js';
+import { t, num, applyStatic, toggleLang, onLangChange } from './i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -49,67 +50,101 @@ const screens = {
 function show(name) {
   for (const [k, el] of Object.entries(screens)) el.hidden = k !== name;
   $('#hud').hidden = name !== null;
+  $('#btn-lang').hidden = name === null; // in-game the HUD has its own language button
 }
 
 function updateHud() {
-  $('#score').textContent = game.score.toLocaleString('th-TH');
+  $('#score').textContent = num(game.score);
   const m = game.multiplier;
-  $('#combo').textContent = game.streak >= 2 ? `Combo ${game.streak} · x${m.toFixed(1)}` : '';
+  $('#combo').textContent = game.streak >= 2 ? t('hud.combo', { n: game.streak, m: m.toFixed(1) }) : '';
   const lives = CONFIG.maxMisses - game.misses;
   $('#lives').textContent = '🥞'.repeat(Math.max(0, lives)) + '🫥'.repeat(Math.max(0, game.misses));
 }
 
 let toastTimer = 0;
-function toast(msg, ms = 3500) {
+let toastKey = null;
+function toast(key, ms = 3500) {
   const el = $('#toast');
-  el.textContent = msg;
+  toastKey = key;
+  el.textContent = t(key);
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
-function setHint(text) {
+let hintKey = null;
+function setHint(key) {
+  hintKey = key || null;
   const el = $('#hint');
-  el.textContent = text;
-  el.hidden = !text;
+  el.textContent = key ? t(key) : '';
+  el.hidden = !key;
 }
 function hideHint() {
-  if (game.catches + game.misses === 0) return; // ซ่อนหลังรอบแรกเท่านั้น
+  if (game.catches + game.misses === 0) return; // only hide after the first round
+  hintKey = null;
   $('#hint').hidden = true;
 }
 
-$('#best').textContent = best ? `สถิติสูงสุด: ${best.toLocaleString('th-TH')}` : '';
+function renderBest() {
+  $('#best').textContent = best ? t('best', { n: num(best) }) : '';
+}
 
-// ---------- เริ่มเกม ----------
+// ---------- Language ----------
+let busy = false;       // start button is showing "connecting…"
+let permState = null;   // last sensor-permission failure, re-rendered on language change
+let overNewBest = false;
+let calibStill = null;
+
+function refreshDynamicText() {
+  renderBest();
+  $('#btn-start').textContent = t(busy ? 'start.connecting' : 'start.btn');
+  if (permState !== null) renderPermError();
+  if (hintKey) $('#hint').textContent = t(hintKey);
+  if (toastKey && !$('#toast').hidden) $('#toast').textContent = t(toastKey);
+  $('#calib-text').textContent = t(calibStill === null ? 'calib.measuring' : calibStill ? 'calib.still' : 'calib.moving');
+  if (game.over) renderGameOverText();
+  updateHud();
+}
+
+applyStatic();
+refreshDynamicText();
+onLangChange(refreshDynamicText);
+$('#btn-lang').addEventListener('click', toggleLang);
+$('#btn-lang-hud').addEventListener('click', toggleLang);
+
+// ---------- Start ----------
 let started = false;
 $('#btn-start').addEventListener('click', () => {
-  // สำคัญ: ขอสิทธิ์เซ็นเซอร์ (iOS) ต้องเป็นสิ่งแรกใน click handler
+  // Important: the iOS sensor-permission request must be the first thing in the click handler
   const permPromise = params.has('desktop') ? Promise.resolve('granted') : sensors.requestPermission();
   sfx.init();
   const lockPromise = isTouch ? tryLockPortrait() : Promise.resolve(true);
   permPromise.then(async (perm) => {
     let forceDesktop = params.has('desktop');
     if (perm !== 'granted') {
-      // บนคอม (ไม่มีจอสัมผัส) ไม่มีเซ็นเซอร์อยู่แล้ว → ไปโหมดคีย์บอร์ดเลย
+      // On a computer (no touchscreen) there are no sensors anyway → go straight to keyboard mode
       if (isTouch) {
         showPermError(perm);
         return;
       }
       forceDesktop = true;
     }
+    permState = null;
     $('#perm-msg').hidden = true;
     $('#btn-start').disabled = true;
-    $('#btn-start').textContent = 'กำลังเชื่อมต่อเซ็นเซอร์…';
+    busy = true;
+    $('#btn-start').textContent = t('start.connecting');
     const mode = started ? sensors.mode : await sensors.start({ forceDesktop });
     started = true;
     $('#btn-start').disabled = false;
-    $('#btn-start').textContent = 'เริ่มเกม 🍳';
+    busy = false;
+    $('#btn-start').textContent = t('start.btn');
     document.body.classList.toggle('desktop', mode === 'desktop');
     if (mode === 'desktop' && isTouch) {
-      toast('ไม่พบเซ็นเซอร์ไจโร — ใช้โหมดแตะ/เมาส์แทน (แตะค้างแล้วปล่อยเพื่อพลิก)', 5000);
+      toast('toast.noGyro', 5000);
     }
     const locked = await lockPromise;
-    if (!locked && isTouch) toast('ล็อกจอแนวตั้งไม่ได้ — แนะนำให้ปิด "หมุนจออัตโนมัติ" ก่อนเล่น', 5000);
+    if (!locked && isTouch) toast('toast.noLock', 5000);
     requestWakeLock();
     await runCalibration();
     startRound();
@@ -117,15 +152,13 @@ $('#btn-start').addEventListener('click', () => {
 });
 
 function showPermError(perm) {
+  permState = String(perm);
+  renderPermError();
+}
+function renderPermError() {
   const el = $('#perm-msg');
   el.hidden = false;
-  el.innerHTML =
-    '<b>ไม่ได้รับสิทธิ์เข้าถึงเซ็นเซอร์การเคลื่อนไหว 😢</b><br>' +
-    'เกมนี้ต้องใช้ไจโรสโคปเพื่อรู้ว่าคุณกวักกระทะ<br>' +
-    'บน iPhone: กด "อนุญาต" เมื่อมีหน้าต่างถาม ถ้าเคยกด "ไม่อนุญาต" ไปแล้ว ให้ปิดแท็บนี้แล้วเปิดใหม่ ' +
-    'หรือไปที่ การตั้งค่า › Safari › ขั้นสูง › ข้อมูลเว็บไซต์ แล้วลบข้อมูลของเว็บนี้ จากนั้นลองใหม่<br>' +
-    '<small>(' + escapeHtml(String(perm)) + ')</small><br>' +
-    '<a href="?desktop=1">หรือเล่นแบบไม่ใช้เซ็นเซอร์</a>';
+  el.innerHTML = t('perm.html', { perm: escapeHtml(permState) });
 }
 
 function escapeHtml(s) {
@@ -138,9 +171,12 @@ async function runCalibration() {
   const bar = $('#calib-fill');
   const txt = $('#calib-text');
   bar.style.width = '0%';
+  calibStill = null;
+  txt.textContent = t('calib.measuring');
   await sensors.calibrate((p, still) => {
     bar.style.width = Math.round(p * 100) + '%';
-    txt.textContent = still ? 'ดีมาก ถือนิ่ง ๆ ไว้…' : 'ขยับอยู่นะ ลองถือให้นิ่งกว่านี้';
+    calibStill = !!still;
+    txt.textContent = t(still ? 'calib.still' : 'calib.moving');
   });
   sfx.beep();
   buzz(30);
@@ -151,24 +187,25 @@ function startRound() {
   game.running = true;
   show(null);
   updateHud();
-  setHint(sensors.mode === 'device'
-    ? 'เอียงหน้ากระทะลงนิดนึง แล้วกวักขึ้นเร็ว ๆ!'
-    : (isTouch ? 'แตะค้างแล้วปล่อยเพื่อพลิก · ลากนิ้วเพื่อเลื่อนกระทะ' : 'กด Space ค้างแล้วปล่อยเพื่อพลิก · เมาส์/ลูกศรเลื่อนกระทะ'));
+  setHint(sensors.mode === 'device' ? 'hint.device' : (isTouch ? 'hint.touch' : 'hint.desktop'));
 }
 
 function showGameOver() {
-  if (game.score > best) {
+  overNewBest = game.score > best;
+  if (overNewBest) {
     best = game.score;
     saveBest(best);
-    $('#over-best').textContent = '🏆 สถิติใหม่!';
-  } else {
-    $('#over-best').textContent = `สถิติสูงสุด: ${best.toLocaleString('th-TH')}`;
   }
-  $('#over-score').textContent = game.score.toLocaleString('th-TH');
-  $('#over-stats').textContent = `Perfect ${game.perfects} ครั้ง · รับได้ ${game.catches} ครั้ง · Combo สูงสุด ${game.bestStreak}`;
-  $('#best').textContent = `สถิติสูงสุด: ${best.toLocaleString('th-TH')}`;
+  renderGameOverText();
   setHint('');
   show('over');
+}
+
+function renderGameOverText() {
+  $('#over-best').textContent = overNewBest ? t('over.newBest') : t('best', { n: num(best) });
+  $('#over-score').textContent = num(game.score);
+  $('#over-stats').textContent = t('over.stats', { p: game.perfects, c: game.catches, s: game.bestStreak });
+  renderBest();
 }
 
 $('#btn-again').addEventListener('click', () => {
@@ -178,7 +215,7 @@ $('#btn-again').addEventListener('click', () => {
 });
 
 $('#btn-recal').addEventListener('click', async () => {
-  if (sensors.mode !== 'device') { toast('โหมดเดสก์ท็อปไม่ต้อง calibrate'); return; }
+  if (sensors.mode !== 'device') { toast('toast.noCalib'); return; }
   const wasRunning = game.running;
   game.running = false;
   await runCalibration();
@@ -210,7 +247,7 @@ async function tryLockPortrait() {
     if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
       await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     }
-  } catch { /* iOS ไม่รองรับ fullscreen */ }
+  } catch { /* iOS has no fullscreen API */ }
   try {
     if (screen.orientation && screen.orientation.lock) {
       await screen.orientation.lock('portrait');
@@ -227,7 +264,7 @@ async function requestWakeLock() {
       wakeLock = await navigator.wakeLock.request('screen');
       wakeLock.addEventListener('release', () => { wakeLock = null; });
     }
-  } catch { /* ไม่รองรับหรือถูกปฏิเสธ */ }
+  } catch { /* unsupported or denied */ }
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && game.running) requestWakeLock();
@@ -248,5 +285,5 @@ function frame(ts) {
 }
 requestAnimationFrame(frame);
 
-// สำหรับดีบักผ่าน console
+// For debugging from the console
 window.pancake = { game, sensors, CONFIG, debug };

@@ -1,82 +1,89 @@
-# 🥞 pancake-flip — พลิกแพนเค้ก
+# 🥞 Pancake Flip
 
-เว็บเกมต้นแบบบนมือถือ ที่ใช้ **โทรศัพท์เป็นกระทะ**: จอคือหน้ากระทะ (มองจากด้านบน)
-กวักเครื่องขึ้นเพื่อโยนแพนเค้ก แล้วเอียงเครื่องเลื่อนกระทะไปรับใต้ "เงา" ของมัน
+A mobile web game where **your phone is the frying pan**. Flick the phone up to toss the pancake, then tilt to slide the pan under its **shadow** and catch it.
 
-HTML + vanilla JS (ES modules) + Canvas 2D — ไม่มี framework ไม่มี build step
+**▶ Play:** https://nichakc.github.io/pancake-flip/ (open it on your phone)
 
-## วิธีเล่น
+<p align="center">
+  <img src="docs/demo.gif" alt="Pancake Flip gameplay: charging a flip, catching the pancake by its shadow, and switching between English and Thai" width="280">
+</p>
 
-1. เปิดเว็บบนมือถือ (ต้องเป็น **HTTPS** เช่น GitHub Pages ไม่งั้นเบราว์เซอร์จะไม่ให้ใช้เซ็นเซอร์) แล้วกด **เริ่มเกม**
-   - iPhone จะถามสิทธิ์ "Motion & Orientation" ให้กด **อนุญาต**
-2. ถือเครื่องหงายจอขึ้นนิ่ง ๆ 1.5 วินาที เพื่อ calibrate (ปุ่ม 🎯 ใช้ calibrate ใหม่ได้ตลอด)
-3. **Flip**: เอียงหน้ากระทะ (ขอบบนของจอ) ลงนิดหน่อย แล้ว **กวักขึ้นเร็ว ๆ**
-   - กวักแรง = ลอยสูงและหมุนหลายตลบ
-   - เครื่องเอียงซ้าย/ขวาตอนกวัก = แพนเค้กเบี่ยงไปทางนั้น
-4. ระหว่างแพนเค้กลอย จอจะแสดงแค่ **เงา** — ยิ่งสูงเงายิ่งเล็กและจาง ใกล้ตกเงาจะใหญ่และเข้ม
-   เงาแบนลง = แพนเค้กกำลังตั้งฉากอยู่กลางอากาศ
-5. เอียงเครื่องเพื่อเลื่อนกระทะไปรับใต้เงา (เหมือนเกมกลิ้งลูกแก้ว — เครื่องเอียงไปทางไหนกระทะไหลไปทางนั้น) วงเส้นประคือระยะที่รับได้ (เปลี่ยนเป็นสีเขียวเมื่อเงาอยู่ในวง)
-6. ผลตอนตก
-   - กลับด้านพอดี → **Perfect** (Perfect ติดกันได้ combo × multiplier)
-   - ตะแคง → **Ok**
-   - ไม่กลับด้าน / ตกนอกกระทะ → **Miss** — พลาด 3 ครั้งจบเกม
+HTML + vanilla JS (ES modules) + Canvas 2D. No framework, no build step.
+English by default, with a 🌐 button to switch to Thai (ภาษาไทย) on the start screen and in-game. You can also open it with `?lang=th`.
 
-⚠️ จับโทรศัพท์ให้แน่น อย่าปล่อยมือ และเล่นห่างจากคน/ของแตกง่าย
+## How to play
 
-### เล่นบนคอม (desktop fallback)
+1. Open the site on your phone (it must be **HTTPS**, e.g. GitHub Pages, or the browser won't expose motion sensors) and tap **Start**.
+   - iPhone asks for "Motion & Orientation" access. Tap **Allow**.
+2. Hold the phone screen-up and still for 1.5 s to calibrate (🎯 recalibrates at any time).
+3. **Flip:** tilt the pan (top edge of the screen) down a little, then **flick it up fast**.
+   - Harder flick = higher toss and more spins.
+   - Tilting left/right while flicking sends the pancake that way.
+4. While the pancake is in the air you only see its **shadow**: higher = smaller and fainter, about to land = bigger and darker.
+   A flat, squashed shadow means the pancake is edge-on mid-spin.
+5. Tilt the phone to slide the pan under the shadow (like a rolling-marble game). The dashed ring is the catch zone; it turns green when the shadow is inside it.
+6. Landing results:
+   - Clean flip → **Perfect** (Perfects in a row build a combo multiplier)
+   - On its side → **Ok**
+   - Not flipped / off the pan → **Miss**. Three misses and the game is over.
 
-ถ้าไม่มีเซ็นเซอร์ เกมจะสลับเป็นโหมดคีย์บอร์ด/เมาส์อัตโนมัติ (หรือเปิดด้วย `?desktop=1`)
+⚠️ Hold your phone tight, don't let go, and play away from people and breakable things.
 
-- **เมาส์** (ตำแหน่งเทียบกับกลางกระทะ) หรือ **ลูกศร / WASD** = เอียงกระทะ
-- **กด Space ค้างแล้วปล่อย** (หรือคลิกค้าง) = พลิก — ค้างนาน = แรง (วงแหวนรอบกระทะแสดงแรงชาร์จ)
+### Playing on a computer (desktop fallback)
 
-## รันในเครื่อง
+Without motion sensors the game switches to keyboard/mouse mode automatically (or force it with `?desktop=1`).
+
+- **Mouse** (position relative to the pan centre) or **arrow keys / WASD** = tilt the pan
+- **Hold Space and release** (or click and hold) = flip. Longer hold = stronger flick (the ring around the pan shows the charge).
+
+## Run locally
 
 ```bash
 npx serve .
 ```
 
-แล้วเปิด `http://localhost:3000` (ES modules ต้องเปิดผ่าน server ไม่ใช่ `file://`)
-ถ้าจะลองบนมือถือ ต้องใช้ HTTPS (เช่น deploy ขึ้น GitHub Pages หรือใช้ tunnel)
+Then open `http://localhost:3000` (ES modules need a server, not `file://`).
+To test on a phone you need HTTPS (deploy to GitHub Pages or use a tunnel).
 
-## โครงไฟล์
+## Files
 
-| ไฟล์ | หน้าที่ |
+| File | Purpose |
 |---|---|
-| `index.html`, `style.css` | หน้าจอ, HUD, หน้าเริ่ม/calibrate/จบเกม, debug panel |
-| `src/config.js` | **ค่าที่จูนได้ทั้งหมด** + รายการ slider + บันทึก localStorage |
-| `src/sensors.js` | DeviceOrientation/DeviceMotion, ขอสิทธิ์ iOS, calibration, low-pass, state machine ตรวจการกวัก, desktop fallback |
-| `src/physics.js` | คำนวณการโยน (ความสูง/รอบหมุน/การเบี่ยง), การลอย, การเลื่อนกระทะ, การตัดสิน |
-| `src/game.js` | คะแนน, combo, ชีวิต, สถานะแพนเค้ก |
-| `src/render.js` | วาดทุกอย่างด้วย Canvas 2D |
-| `src/audio.js` | เสียงสังเคราะห์ด้วย Web Audio API + การสั่น |
-| `src/debug.js` | Debug overlay (ค่าสด, กราฟ, slider) |
-| `src/main.js` | เชื่อมทุกส่วน, ล็อกจอ, wake lock, main loop |
+| `index.html`, `style.css` | Screens, HUD, start/calibrate/game-over screens, debug panel |
+| `src/i18n.js` | English/Thai strings, language switch (remembered in localStorage) |
+| `src/config.js` | **All tunable values** + slider list + localStorage persistence |
+| `src/sensors.js` | DeviceOrientation/DeviceMotion, iOS permission, calibration, low-pass filter, flick state machine, desktop fallback |
+| `src/physics.js` | Launch (height/spins/drift), flight, pan movement, landing judgement |
+| `src/game.js` | Score, combo, lives, pancake state |
+| `src/render.js` | All Canvas 2D drawing |
+| `src/audio.js` | Synthesized sounds (Web Audio API) + vibration |
+| `src/debug.js` | Debug overlay (live values, graph, sliders) |
+| `src/main.js` | Wires everything together, orientation lock, wake lock, main loop |
 
-## การจูนค่า (สำคัญ)
+## Tuning
 
-กดปุ่ม 🛠️ มุมขวาบน (หรือเปิดด้วย `?debug=1`) จะเห็น
+Tap 🛠️ in the top-right corner (or open with `?debug=1`) to see:
 
-- ค่าสด: `beta` (pitch), `gamma` (roll), rotationRate α/β/γ, state ของ flip (`IDLE → ARMED → FLICKING → COOLDOWN`, `BLOCKED` ขณะแพนเค้กลอย), peak ล่าสุด
-- กราฟ rotationRate ย้อนหลัง 3 วินาที — เส้นประเหลือง = `flickThreshold`, เส้นประแดง = `strongFlick`
-- slider ปรับค่า — เปลี่ยนแล้วมีผลทันทีและ **จำไว้ใน localStorage** (ปุ่ม "รีเซ็ตค่า" กลับค่าเริ่มต้น)
+- Live values: `beta` (pitch), `gamma` (roll), rotationRate α/β/γ, flick state (`IDLE → ARMED → FLICKING → COOLDOWN`, `BLOCKED` while the pancake is airborne), last peak
+- A 3-second rotationRate graph. Yellow dashed line = `flickThreshold`, red dashed line = `strongFlick`.
+- Sliders. Changes apply instantly and are **saved in localStorage** ("Reset" restores the defaults).
 
-ขั้นตอนจูนบนเครื่องจริงที่แนะนำ:
+Suggested order when tuning on a real phone:
 
-1. **ดูว่าตรวจการกวักได้ไหม**: กวักเบา ๆ แล้วดู state — ต้องผ่าน `ARMED` ก่อน
-   ถ้าไม่ขึ้น `ARMED` ลด `armAngle`; ถ้ามัน ARMED เองตอนถือเฉย ๆ เพิ่ม `armAngle`
-2. **ดูกราฟเส้นเขียว (β)** ตอนกวัก — ถ้ากวักขึ้นแล้วเส้นวิ่ง *ลง* แสดงว่าเครื่องรายงานทิศกลับ ให้ตั้ง `flickSign = -1`
-   ถ้าเส้น β แทบไม่ขยับแต่ α/γ พุ่ง ให้ลอง `flickAxis = mag`
-3. **ปรับ `flickThreshold`** ให้อยู่เหนือ noise ตอนถือปกติ แต่ต่ำกว่าการกวักเบา ๆ
-4. **ปรับ `strongFlick`** ≈ peak ที่ได้จากการกวัก "แรงปานกลาง" ของคุณ (ดูค่า `last`) — ต่ำลง = ไม่ต้องกวักแรงก็ลอยสูงสุด
-5. ถ้ากระทะไหลเร็ว/ช้าไป ปรับ `tiltMaxDeg`, `panAccel`, `panDamping`; ถ้าสั่นให้เพิ่ม `tiltFilterTau`
-6. ความยาก: `catchRadius`, `gravity` (ต่ำ = ลอยนาน), `spinAssist` (สูง = ได้ Perfect ง่าย), `perfectTol`, `okTol`
+1. **Is the flick detected?** Flick gently and watch the state. It must pass through `ARMED` first.
+   If it never reaches `ARMED`, lower `armAngle`; if it arms while you're just holding it, raise `armAngle`.
+2. **Watch the green (β) line** while flicking. If it goes *down* when you flick up, your device reports the axis reversed: set `flickSign = -1`.
+   If β barely moves but α/γ spike, try `flickAxis = mag`.
+3. **Set `flickThreshold`** above the noise when holding normally but below a gentle flick.
+4. **Set `strongFlick`** to roughly the peak of your "medium" flick (see `last`). Lower = full height with less effort.
+5. If the pan slides too fast or slow, adjust `tiltMaxDeg`, `panAccel`, `panDamping`; if it jitters, raise `tiltFilterTau`.
+6. Difficulty: `catchRadius`, `gravity` (lower = longer airtime), `spinAssist` (higher = easier Perfects), `perfectTol`, `okTol`.
 
-ค่าอื่น ๆ ทั้งหมดดูคำอธิบายในคอมเมนต์ของ `src/config.js`
+Every other value is documented in the comments in `src/config.js`.
 
-## หมายเหตุ
+## Notes
 
-- ล็อกจอแนวตั้งด้วย `screen.orientation.lock` (ใช้ได้เฉพาะบางเบราว์เซอร์ตอน fullscreen) ถ้าล็อกไม่ได้จะขึ้นข้อความให้ปิดหมุนจออัตโนมัติ
-- ขอ Wake Lock เพื่อไม่ให้จอดับระหว่างเล่น (ถ้าเบราว์เซอร์รองรับ)
-- iOS ไม่รองรับการสั่น (`navigator.vibrate`) — เกมจะข้ามไปเอง
-- ถ้าเครื่องไม่มี gyroscope แต่มีเซ็นเซอร์มุม เกมจะประมาณ rotation rate จากอนุพันธ์ของ beta แทน
+- Portrait lock uses `screen.orientation.lock` (only some browsers, in fullscreen). If it can't lock, the game asks you to turn off auto-rotate.
+- Requests a Wake Lock so the screen stays on while playing (where supported).
+- iOS doesn't support vibration (`navigator.vibrate`); the game skips it.
+- If the device has an orientation sensor but no gyroscope, rotation rate is estimated from the derivative of beta.

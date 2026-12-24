@@ -1,6 +1,6 @@
-// อ่านเซ็นเซอร์ (DeviceOrientation + DeviceMotion), calibrate, low-pass,
-// และตรวจจับการกวักด้วย state machine
-// มีโหมด desktop fallback (เมาส์/ลูกศร + กด Space ค้าง)
+// Reads sensors (DeviceOrientation + DeviceMotion), calibrates, low-pass filters,
+// and detects flicks with a state machine
+// Includes a desktop fallback (mouse/arrows + hold Space)
 
 import { CONFIG } from './config.js';
 
@@ -11,14 +11,14 @@ const HISTORY_SEC = 3;
 export class Sensors {
   constructor() {
     this.mode = 'none';                 // 'device' | 'desktop'
-    this.raw = { beta: 0, gamma: 0 };    // มุมดิบล่าสุด
-    this.filt = { beta: 0, gamma: 0 };   // มุมหลัง low-pass
-    this.base = { beta: 0, gamma: 0 };   // baseline จาก calibration
+    this.raw = { beta: 0, gamma: 0 };    // latest raw angles
+    this.filt = { beta: 0, gamma: 0 };   // low-passed angles
+    this.base = { beta: 0, gamma: 0 };   // baseline from calibration
     this.rate = { alpha: 0, beta: 0, gamma: 0 }; // rotationRate (°/s)
     this.acc = { x: 0, y: 0, z: 0 };
     this.gotGyro = false;
     this.gotOrientation = false;
-    this.rateSource = 'gyro';            // 'gyro' | 'derived' (คำนวณจาก beta ถ้าไม่มี gyro)
+    this.rateSource = 'gyro';            // 'gyro' | 'derived' (derived from beta when there is no gyro)
 
     this.flick = {
       state: 'BLOCKED', peak: 0, lastPeak: 0, metric: 0,
@@ -49,7 +49,7 @@ export class Sensors {
     return typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
   }
 
-  // ต้องเรียกแบบ synchronous จากใน click handler (iOS)
+  // must be called synchronously inside the click handler (iOS)
   requestPermission() {
     if (!Sensors.needsPermission()) return Promise.resolve('granted');
     try {
@@ -65,7 +65,7 @@ export class Sensors {
     }
   }
 
-  // เริ่มฟังเซ็นเซอร์ ถ้าไม่มีข้อมูลภายในเวลาที่กำหนดจะสลับเป็น desktop
+  // start listening; if no data arrives in time, fall back to desktop mode
   async start({ forceDesktop = false } = {}) {
     if (!forceDesktop && (typeof DeviceOrientationEvent !== 'undefined' || typeof DeviceMotionEvent !== 'undefined')) {
       window.addEventListener('deviceorientation', this._onOrient);
@@ -73,7 +73,7 @@ export class Sensors {
       const ok = await this._waitForData(1200);
       if (ok) {
         this.mode = 'device';
-        // รออีกนิดว่ามี gyro ไหม
+        // wait a little longer to see whether a gyro exists
         await new Promise((r) => setTimeout(r, 200));
         this.rateSource = this.gotGyro ? 'gyro' : 'derived';
         return this.mode;
@@ -118,7 +118,7 @@ export class Sensors {
       this.filt.gamma += a * (e.gamma - this.filt.gamma);
     }
 
-    // ไม่มี gyro → ประมาณ rate จากอนุพันธ์ของ beta
+    // no gyro → estimate rate from the derivative of beta
     if (!this.gotGyro) {
       if (this._prevBeta != null) {
         const d = (e.beta - this._prevBeta) / dt;
@@ -187,8 +187,8 @@ export class Sensors {
     }
   }
 
-  // ---------- Tilt (สำหรับเลื่อนกระทะ) ----------
-  // คืนค่า {x, y} ใน [-1, 1]  x+ = ขวา, y+ = เข้าหาตัวผู้เล่น (ลงจอ)
+  // ---------- Tilt (moves the pan) ----------
+  // returns {x, y} in [-1, 1]  x+ = right, y+ = toward the player (down the screen)
   getTilt() {
     if (this.mode === 'desktop') return this._desktopTilt();
     const dz = CONFIG.tiltDeadzone;
@@ -206,7 +206,7 @@ export class Sensors {
       const t = this._desktopTilt();
       return { x: t.x * CONFIG.tiltMaxDeg, y: t.y * CONFIG.tiltMaxDeg };
     }
-    // ขอบขวาเอียงลง (gamma +) = x+ / ขอบบนเอียงลง (beta ลด) = y- (ขึ้นจอ = ไปข้างหน้า)
+    // right edge down (gamma +) = x+ / top edge down (beta decreases) = y- (up the screen = forward)
     return {
       x: this.filt.gamma - this.base.gamma,
       y: this.filt.beta - this.base.beta,
@@ -226,7 +226,7 @@ export class Sensors {
     const ms = t * 1000;
     const m = this._flickMetric();
     f.metric = m;
-    const pitch = this.raw.beta - this.base.beta; // ติดลบ = หน้ากระทะเอียงลง
+    const pitch = this.raw.beta - this.base.beta; // negative = pan tilted down
 
     switch (f.state) {
       case 'BLOCKED':
@@ -276,7 +276,7 @@ export class Sensors {
     if (this.canFlip && this.onFlick) this.onFlick(peak, tilt);
   }
 
-  // เรียกทุกเฟรมจาก main loop (จัดการ timeout + desktop)
+  // called every frame from the main loop (handles timeouts + desktop)
   update() {
     const t = now();
     if (this.mode === 'desktop') {
@@ -288,13 +288,13 @@ export class Sensors {
       } else {
         f.state = this.canFlip ? 'IDLE' : 'BLOCKED';
       }
-      // กราฟใน debug: แสดงแรงชาร์จเป็น rate จำลอง
+      // debug graph: show charge as a simulated rate
       const c = this.chargeLevel();
       this.rate = { alpha: 0, beta: c * CONFIG.strongFlick, gamma: 0 };
       this.history.push({ t, a: 0, b: this.rate.beta, g: 0 });
       while (this.history.length && this.history[0].t < t - HISTORY_SEC) this.history.shift();
     } else if (this.mode === 'device') {
-      // ให้ ARMED หมดเวลาได้แม้ไม่มี event ใหม่
+      // let ARMED time out even without new events
       this._updateFlick(t);
     }
   }
@@ -324,7 +324,7 @@ export class Sensors {
     window.addEventListener('blur', () => { this.keys.clear(); this.charging = false; });
   }
 
-  // เรียกจาก main เมื่อเมาส์ขยับบน canvas
+  // called from main when the mouse moves over the canvas
   setPointer(nx, ny) {
     this.mouseTilt = { x: clamp(nx, -1, 1), y: clamp(ny, -1, 1) };
   }
@@ -360,7 +360,7 @@ export class Sensors {
       return { x: kx / l, y: ky / l };
     }
     if (this.mouseTilt) {
-      // deadzone เล็ก ๆ ตรงกลาง
+      // small deadzone in the middle
       const { x, y } = this.mouseTilt;
       const l = Math.hypot(x, y);
       if (l < 0.08) return { x: 0, y: 0 };

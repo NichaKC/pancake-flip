@@ -1,13 +1,6 @@
-// สถานะเกม: คะแนน, combo, ชีวิต, แพนเค้ก, กระทะ
+// Game state: score, combo, lives, pancake, pan
 
 import { launchParams, makeFlying, stepPancake, stepPan, judgeLanding } from './physics.js';
-
-const TEXT = {
-  perfect: 'Perfect! ✨',
-  ok: 'Ok 👍',
-  floor: 'ตกพื้น! 😵',
-  'wrong-side': 'ไม่กลับด้าน! 😣',
-};
 
 export class Game {
   constructor(cfg, hooks = {}) {
@@ -36,7 +29,7 @@ export class Game {
   }
 
   _newPancake() {
-    // rx, ry = ตำแหน่งเทียบกับกลางกระทะ (ตอนอยู่บนกระทะ)
+    // rx, ry = position relative to pan centre (while on the pan)
     return { state: 'onPan', rx: 0, ry: 0, angle: 0, appear: 0, timer: 0.35, face: 'raw' };
   }
 
@@ -121,7 +114,7 @@ export class Game {
     this.score += points;
 
     const key = res.result === 'miss' ? res.reason : res.result;
-    this.popups.push({ text: TEXT[key], kind: res.result, points, mult: this.multiplier, age: 0 });
+    this.popups.push({ textKey: 'pop.' + key, kind: res.result, points, mult: this.multiplier, age: 0 });
 
     const landed = {
       state: res.result === 'miss' && res.reason === 'floor' ? 'dropped' : 'landed',

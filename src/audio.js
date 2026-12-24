@@ -1,4 +1,4 @@
-// เสียงสั้น ๆ สร้างเองด้วย Web Audio API (ไม่มีไฟล์เสียง) + การสั่น
+// Short synthesized sounds with the Web Audio API (no audio files) + vibration
 
 export class Sfx {
   constructor() {
@@ -6,7 +6,7 @@ export class Sfx {
     this.muted = false;
   }
 
-  // ต้องเรียกจาก user gesture (ปุ่มเริ่มเกม)
+  // must be called from a user gesture (the Start button)
   init() {
     try {
       if (!this.ctx) {
@@ -109,7 +109,7 @@ export class Sfx {
   }
 }
 
-// สั่น (iOS ไม่รองรับก็ข้ามไปเงียบ ๆ)
+// Vibrate (silently skipped on iOS, which doesn't support it)
 export function buzz(pattern) {
   try {
     if (navigator.vibrate) navigator.vibrate(pattern);
